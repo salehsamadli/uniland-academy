@@ -1,6 +1,18 @@
+'use client';
+
 import Link from 'next/link';
+import { useAuth } from '@/hooks/useAuth';
 
 export default function HomePage() {
+  const { user, loading, logout } = useAuth();
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
   return (
     <div className="min-h-screen bg-gradient-to-br from-primary-50 to-accent-50">
       {/* Header */}
@@ -22,12 +34,34 @@ export default function HomePage() {
               </Link>
             </nav>
             <div className="flex space-x-4">
-              <Link
-                href="/login"
-                className="bg-primary text-white px-6 py-2 rounded-lg hover:bg-primary-700 transition-colors"
-              >
-                Daxil ol
-              </Link>
+              {user ? (
+                <div className="flex items-center space-x-4">
+                  <span className="text-gray-600">
+                    Xoş gəlmisiniz, {user.name} {user.surname}
+                  </span>
+                  {user.role === 'STUDENT' && (
+                    <Link
+                      href="#my-courses"
+                      className="bg-accent text-white px-4 py-2 rounded-lg hover:bg-accent-600 transition-colors"
+                    >
+                      Mənim Dərslərim
+                    </Link>
+                  )}
+                  <button
+                    onClick={logout}
+                    className="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition-colors"
+                  >
+                    Çıxış
+                  </button>
+                </div>
+              ) : (
+                <Link
+                  href="/login"
+                  className="bg-primary text-white px-6 py-2 rounded-lg hover:bg-primary-700 transition-colors"
+                >
+                  Daxil ol
+                </Link>
+              )}
             </div>
           </div>
         </div>
@@ -45,18 +79,34 @@ export default function HomePage() {
             müasir metodlar və fərdi yanaşma ilə uğura doğru addım at.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link
-              href="/login"
-              className="bg-accent text-white px-8 py-3 rounded-lg text-lg font-semibold hover:bg-accent-600 transition-colors"
-            >
-              İndi Başla
-            </Link>
-            <Link
-              href="#courses"
-              className="bg-white text-primary px-8 py-3 rounded-lg text-lg font-semibold border border-primary hover:bg-primary-50 transition-colors"
-            >
-              Kursları Gör
-            </Link>
+            {user ? (
+              <div className="text-center">
+                <p className="text-lg text-gray-600 mb-4">
+                  Sizin üçün hazırlanmış dərslər və imtahanlar!
+                </p>
+                <Link
+                  href="#my-courses"
+                  className="bg-accent text-white px-8 py-3 rounded-lg text-lg font-semibold hover:bg-accent-600 transition-colors inline-block"
+                >
+                  Dərslərə Başla
+                </Link>
+              </div>
+            ) : (
+              <>
+                <Link
+                  href="/login"
+                  className="bg-accent text-white px-8 py-3 rounded-lg text-lg font-semibold hover:bg-accent-600 transition-colors"
+                >
+                  İndi Başla
+                </Link>
+                <Link
+                  href="#courses"
+                  className="bg-white text-primary px-8 py-3 rounded-lg text-lg font-semibold border border-primary hover:bg-primary-50 transition-colors"
+                >
+                  Kursları Gör
+                </Link>
+              </>
+            )}
           </div>
         </div>
 

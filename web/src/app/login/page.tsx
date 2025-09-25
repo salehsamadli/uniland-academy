@@ -9,6 +9,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [success, setSuccess] = useState(false);
   const { login, user } = useAuth();
 
   useEffect(() => {
@@ -34,9 +35,11 @@ export default function LoginPage() {
 
     setLoading(true);
     setError('');
+    setSuccess(false);
 
     try {
       await login(email, password);
+      setSuccess(true);
     } catch (err: any) {
       setError(err.message || 'Giriş zamanı xəta baş verdi');
     } finally {
@@ -68,6 +71,12 @@ export default function LoginPage() {
           {error && (
             <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded">
               {error}
+            </div>
+          )}
+          
+          {success && (
+            <div className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded">
+              Giriş uğurla tamamlandı! Yönləndirilirsiniz...
             </div>
           )}
 
@@ -108,10 +117,10 @@ export default function LoginPage() {
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || success}
             className="w-full bg-accent text-white py-3 px-4 rounded-lg font-medium hover:bg-accent-600 focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
-            {loading ? 'Daxil olunur...' : 'Daxil ol'}
+            {loading ? 'Daxil olunur...' : success ? 'Uğurla daxil oldunuz!' : 'Daxil ol'}
           </button>
 
           <div className="text-center">

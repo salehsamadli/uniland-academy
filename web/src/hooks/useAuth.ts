@@ -15,6 +15,10 @@ interface LoginResponse {
   accessToken: string;
   refreshToken: string;
   user: User;
+  // Allow for different field name variations
+  access_token?: string;
+  refresh_token?: string;
+  token?: string;
 }
 
 export function useAuth() {
@@ -81,20 +85,46 @@ export function useAuth() {
 
       const data: LoginResponse = await response.json();
       
-      // Store tokens
-      localStorage.setItem('access_token', data.accessToken);
-      localStorage.setItem('refresh_token', data.refreshToken);
+      // Store tokens with robust field name handling
+      const accessToken = data.accessToken ?? data.access_token ?? data.token;
+      const refreshToken = data.refreshToken ?? data.refresh_token;
       
-      // Set HTTP-only cookie for middleware
-      if (data.accessToken) {
-        document.cookie = `access_token=${data.accessToken}; Path=/; SameSite=Lax`;
+      if (accessToken) {
+        localStorage.setItem('access_token', accessToken);
+        // Set HTTP-only cookie for middleware
+        document.cookie = `access_token=${accessToken}; Path=/; SameSite=Lax`;
+      }
+      
+      if (refreshToken) {
+        localStorage.setItem('refresh_token', refreshToken);
       }
 
+      // Set user state immediately
       setUser(data.user);
       
+      // Hydrate auth state by calling /auth/me to ensure consistency
+      try {
+        const meResponse = await fetch(`${API_BASE}/api/auth/me`, {
+          headers: {
+            'Authorization': `Bearer ${accessToken}`,
+          },
+        });
+        
+        if (meResponse.ok) {
+          const freshUserData = await meResponse.json();
+          setUser(freshUserData);
+        }
+      } catch (error) {
+        console.warn('Failed to hydrate user data from /me endpoint:', error);
+      }
+      
       // Redirect based on role
+      const userRole = data.user?.role;
       if (typeof window !== 'undefined') {
-        window.location.replace(getPostLoginRoute(data.user?.role));
+        // Small delay to ensure state is set before redirect
+        setTimeout(() => {
+          window.location.replace(getPostLoginRoute(userRole));
+        }, 100);
       }
 
       return data;
