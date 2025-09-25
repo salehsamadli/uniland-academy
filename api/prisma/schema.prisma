@@ -1,0 +1,150 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  TEACHER
+  STUDENT
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  surname      String
+  phone        String?
+  role         Role     @default(STUDENT)
+  emailVerified Boolean @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  // Relations
+  studentProfile  StudentProfile?
+  teacherProfile  TeacherProfile?
+  lessons         Lesson[]
+  examAttempts    StudentExamAttempt[]
+  subscriptions   Subscription[]
+
+  @@map("users")
+}
+
+model StudentProfile {
+  id     String @id @default(cuid())
+  userId String @unique
+  grade  Int?
+  school String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("student_profiles")
+}
+
+model TeacherProfile {
+  id          String  @id @default(cuid())
+  userId      String  @unique
+  subject     String?
+  experience  Int?
+  bio         String?
+  
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("teacher_profiles")
+}
+
+model Lesson {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  videoUrl    String?
+  teacherId   String
+  isPublished Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  teacher User @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+
+  @@unique([teacherId, title])
+  @@map("lessons")
+}
+
+model Exam {
+  id          String    @id @default(cuid())
+  title       String    @unique
+  description String?
+  duration    Int       // Duration in minutes
+  isPublished Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  questions ExamQuestion[]
+  attempts  StudentExamAttempt[]
+
+  @@map("exams")
+}
+
+model ExamQuestion {
+  id            String   @id @default(cuid())
+  examId        String
+  question      String
+  options       Json     // Array of options
+  correctAnswer String
+  explanation   String?
+  points        Int      @default(1)
+  order         Int
+
+  exam Exam @relation(fields: [examId], references: [id], onDelete: Cascade)
+
+  @@map("exam_questions")
+}
+
+model StudentExamAttempt {
+  id        String   @id @default(cuid())
+  studentId String
+  examId    String
+  answers   Json     // Student's answers
+  score     Float?
+  startedAt DateTime @default(now())
+  finishedAt DateTime?
+
+  student User @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  exam    Exam @relation(fields: [examId], references: [id], onDelete: Cascade)
+
+  @@map("student_exam_attempts")
+}
+
+model Announcement {
+  id        String   @id @default(cuid())
+  title     String   @unique
+  content   String
+  isActive  Boolean  @default(true)
+  priority  Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("announcements")
+}
+
+model Subscription {
+  id        String   @id @default(cuid())
+  userId    String
+  packageId String
+  status    String   @default("active") // active, expired, cancelled
+  startDate DateTime @default(now())
+  endDate   DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, packageId])
+  @@map("subscriptions")
+}

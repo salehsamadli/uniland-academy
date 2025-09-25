@@ -1,0 +1,81 @@
+name: API CI
+
+on:
+  push:
+    branches: [ main, develop ]
+    paths: [ 'api/**' ]
+  pull_request:
+    branches: [ main ]
+    paths: [ 'api/**' ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '18'
+        cache: 'npm'
+        cache-dependency-path: api/package-lock.json
+
+    - name: Install dependencies
+      working-directory: ./api
+      run: npm ci
+
+    - name: Generate Prisma client
+      working-directory: ./api
+      run: npx prisma generate
+      env:
+        DATABASE_URL: postgresql://test:test@localhost:5432/test
+
+    - name: Run database migrations
+      working-directory: ./api
+      run: npx prisma db push
+      env:
+        DATABASE_URL: postgresql://test:test@localhost:5432/test
+
+    - name: Run linting
+      working-directory: ./api
+      run: npm run lint
+
+    - name: Build application
+      working-directory: ./api
+      run: npm run build
+
+    - name: Run tests
+      working-directory: ./api
+      run: npm run test
+      env:
+        DATABASE_URL: postgresql://test:test@localhost:5432/test
+        REDIS_URL: redis://localhost:6379
+        JWT_SECRET: test_secret
+        JWT_REFRESH_SECRET: test_refresh_secret

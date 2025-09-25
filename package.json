@@ -1,0 +1,40 @@
+{
+  "name": "uniland-academy",
+  "version": "0.1.0",
+  "description": "UniLand Academy - Complete exam-prep platform",
+  "private": true,
+  "scripts": {
+    "dev:api": "cd api && cross-env PORT=8087 npm run start:dev",
+    "dev:web": "cd web && cross-env PORT=8089 npm run dev",
+    "dev": "concurrently \"npm run dev:api\" \"npm run dev:web\"",
+    "install:all": "npm install && cd api && npm install && cd ../web && npm install",
+    "build:api": "cd api && npm run build",
+    "build:web": "cd web && npm run build",
+    "build": "npm run build:api && npm run build:web",
+    "lint:api": "cd api && npm run lint",
+    "lint:web": "cd web && npm run lint",
+    "lint": "npm run lint:api && npm run lint:web",
+    "db:setup": "cd api && npx prisma db push --force-reset && npx prisma db seed",
+    "infra:up": "docker compose -f infra/compose.dev.yml up -d",
+    "infra:down": "docker compose -f infra/compose.dev.yml down",
+    "start:prod": "concurrently \"cd api && npm run start:prod\" \"cd web && npm run start\""
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2",
+    "cross-env": "^7.0.3"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/salehsamadli/uniland-academy.git"
+  },
+  "keywords": [
+    "education",
+    "exam-prep",
+    "azerbaijan",
+    "nestjs",
+    "nextjs",
+    "typescript"
+  ],
+  "author": "UniLand Academy",
+  "license": "MIT"
+}
